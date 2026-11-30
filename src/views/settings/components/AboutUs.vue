@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import aboutLogo from '@/assets/about/about-logo.svg'
-import bannerIllustration from '@/assets/about/banner-illustration.jpg'
-import bannerTitle from '@/assets/about/banner-title.svg'
 import { DEMO_VERSION, SDK_VERSION, UIKIT_VERSION } from '@/config/version'
 
 defineOptions({ name: 'AboutUs' })
@@ -16,22 +13,24 @@ const versionInfo = [
   { label: t('settings.about.demoVersion'), value: DEMO_VERSION },
 ]
 
-/** 联系行：官网按设计稿带下划线；电话保留 tel: 拨号能力但视觉为纯文本 */
+/** 官网联系行 */
 const contactList = [
-  { label: t('settings.about.phone'), value: '400-622-1776', href: 'tel:400-622-1776' },
   {
     label: t('settings.about.website'),
-    value: 'www.easemob.com',
-    href: 'https://www.easemob.com/?utm_source=demo',
+    value: 'www.shengwang.cn',
+    href: 'https://www.shengwang.cn/',
     underline: true,
   },
 ]
 
 const footerLinks = [
-  { label: t('settings.about.privacyPolicy'), href: '#' },
-  { label: t('settings.about.termsOfService'), href: '#' },
-  { label: t('settings.about.thirdPartyInfo'), href: '#' },
-  { label: t('settings.about.personalInfoCollection'), href: '#' },
+  { label: t('settings.about.privacyPolicy'), href: 'https://www.easemob.com/protocol' },
+  { label: t('settings.about.termsOfService'), href: 'https://www.shengwang.cn/terms-of-service/' },
+  { label: t('settings.about.thirdPartyInfo'), href: 'https://www.easemob.com/importsdklist' },
+  {
+    label: t('settings.about.personalInfoCollection'),
+    href: 'https://www.easemob.com/news/privacy',
+  },
 ]
 </script>
 
@@ -42,25 +41,24 @@ const footerLinks = [
     </div>
 
     <div class="about-us__body">
-      <!-- banner：渐变底 + 右侧圆形遮罩插画 + 标题 / 标语 / 接入按钮，16px 边距 + 12px 圆角，内部尺寸随宽度用 cqw 等比缩放 -->
+      <!-- 品牌横幅：声网 IM 配图、标题和控制台入口 -->
       <div class="about-us__banner">
         <img
           class="about-us__banner-illustration"
-          :src="bannerIllustration"
+          src="/login-assets/shengwang-im.png"
           alt=""
           aria-hidden="true"
         />
         <div class="about-us__banner-content">
-          <img
-            class="about-us__banner-title"
-            :src="bannerTitle"
-            :alt="t('settings.about.bannerAlt')"
-          />
+          <div class="about-us__banner-title" :aria-label="t('settings.about.bannerAlt')">
+            <strong>{{ t('settings.about.bannerTitle') }}</strong>
+            <span>{{ t('settings.about.bannerTagline') }}</span>
+          </div>
           <p class="about-us__banner-slogan">{{ t('settings.about.bannerSlogan') }}</p>
-          <!-- 手写接入按钮：新开环信控制台注册页 -->
+          <!-- 新开声网控制台 -->
           <a
             class="about-us__register-btn"
-            href="https://console.easemob.com/user/register?utm_source=demo"
+            href="https://console.shengwang.cn/"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -73,11 +71,14 @@ const footerLinks = [
       <div class="about-us__content">
         <div class="about-us__intro">
           <p class="about-us__welcome">{{ t('settings.about.welcome') }}</p>
-          <!--
-            logo 字标：原实现固定 261×48 而 SVG 实际比例是 257.9×36.6，
-            宽度被 max-width 压缩时高度不变导致字形挤压拉伸；改为 height: auto 后随宽度等比缩放，任何容器下不变形
-          -->
-          <img class="about-us__logo" :src="aboutLogo" :alt="t('app.title')" />
+          <div class="about-us__brand">
+            <img
+              class="about-us__logo"
+              src="/login-assets/shengwang-logo.svg"
+              :alt="t('login.brandName')"
+            />
+            <span>{{ t('login.brandProduct') }}</span>
+          </div>
           <p class="about-us__desc">{{ t('settings.about.description') }}</p>
 
           <div class="about-us__versions">
@@ -117,6 +118,8 @@ const footerLinks = [
           :key="item.label"
           class="about-us__footer-link"
           :href="item.href"
+          target="_blank"
+          rel="noopener noreferrer"
         >
           {{ item.label }}
         </a>
@@ -157,7 +160,7 @@ const footerLinks = [
     padding: 16px;
   }
 
-  /* banner：796:188 蓝紫渐变（设计稿原始高度，矮屏下保证官网联系行首屏可见）；自身作为容器查询上下文，内部元素按 cqw 等比缩放 */
+  /* 横幅以容器宽度缩放，窄屏隐藏次要文案 */
   &__banner {
     position: relative;
     width: 100%;
@@ -168,32 +171,18 @@ const footerLinks = [
     container-type: inline-size;
   }
 
-  /*
-   * 右侧插画：旋转 21° 溢出右下角；遮罩为设计稿导出的圆形柔和边缘蒙版
-   * （不透明至 86% 半径、100% 处透明），mask 在 64.88cqw 方形盒内尺寸 92.29%、位置 18.86%/15.82%
-   * 用 top 而非 bottom 锁位：top: -14.8cqw 等价于 188 高时的 bottom: -26.47cqw，
-   * 插画相对顶边不动，画面不下沉
-   */
   &__banner-illustration {
     position: absolute;
-    right: -10.77cqw;
-    top: -14.8cqw;
-    width: 64.88cqw;
-    aspect-ratio: 1;
-    object-fit: cover;
-    transform: rotate(21.15deg);
-    mask-image: url('@/assets/about/banner-mask.svg');
-    mask-repeat: no-repeat;
-    mask-size: 92.29%;
-    mask-position: 18.86% 15.82%;
+    right: 0;
+    top: 0;
+    width: 48cqw;
+    height: 23.62cqw;
+    object-fit: contain;
+    object-position: right center;
     pointer-events: none;
   }
 
-  /*
-   * 文案区：设计稿定位距左 27px、距顶 30.47px，宽 268px，块间距 6px；
-   * banner 改回 188 高后纵向预算 23.62cqw，文案整体（top/间距/行高/按钮内边距）
-   * 按比例下压收紧，保证「即刻接入」按钮不被底边裁切
-   */
+  /* 文案区固定在左侧，避开右侧 IM 配图 */
   &__banner-content {
     position: absolute;
     left: 3.39cqw;
@@ -202,15 +191,32 @@ const footerLinks = [
     flex-direction: column;
     align-items: flex-start;
     gap: 0.6cqw;
-    width: 33.67cqw;
+    width: 48cqw;
   }
 
-  /* 标题块：设计稿高 89px、内嵌 248×70.27 字标垂直居中，故字标上下各留 9.37px */
   &__banner-title {
-    display: block;
-    width: 31.16cqw;
-    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45cqw;
     margin: 0.8cqw 0;
+    color: #fff;
+
+    strong {
+      font-size: clamp(15px, 3cqw, 26px);
+      line-height: 1.25;
+    }
+
+    span {
+      font-size: clamp(10px, 1.6cqw, 14px);
+      line-height: 1.4;
+    }
+  }
+
+  @container (max-width: 500px) {
+    &__banner-title span,
+    &__banner-slogan {
+      display: none;
+    }
   }
 
   &__banner-slogan {
@@ -269,19 +275,24 @@ const footerLinks = [
     color: var(--color-text-secondary);
   }
 
-  /*
-   * logo 字标：261px 宽 + height auto（SVG 字标比例 257.9×36.6），
-   * 不再锁定 48px 高度，窄容器下 max-width: 100% 等比缩小，避免字形被挤压拉伸
-   */
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--color-text);
+    font-size: calc(16px * var(--demo-font-scale, 1));
+    font-weight: 600;
+  }
+
   &__logo {
     display: block;
-    width: 261px;
+    width: 90px;
     max-width: 100%;
     height: auto;
+    filter: brightness(0);
 
-    /* logo 为黑色 SVG 文字，深色模式下反白 */
     html.dark & {
-      filter: brightness(0) invert(1);
+      filter: none;
     }
   }
 

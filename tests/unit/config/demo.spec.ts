@@ -8,6 +8,7 @@ import {
   DEMO_CONVERSATION_CONFIG,
   DEMO_CUSTOM_CONTACTS,
   DEMO_ICON_SIZE,
+  DEMO_IM_DOCS_CONFIG,
   DEMO_INTERACTION_CONFIG,
   DEMO_PROVIDER_CONFIG,
   DEMO_RESIZABLE_CONFIG,
@@ -16,6 +17,12 @@ import {
   DEMO_STICKER_PACKS,
   applyDemoContainerConfig,
 } from '@/config/demo'
+
+describe('文档入口', () => {
+  it('指向声网即时通讯文档', () => {
+    expect(DEMO_IM_DOCS_CONFIG.url).toBe('https://im.shengwang.cn/docs/')
+  })
+})
 
 describe('DEMO_CONTAINER_CONFIG（容器配置，对齐 UIKit demo）', () => {
   it('容器间距取间距阶梯窄档（8px），对应 UIKit --uikit-container-gap', () => {
@@ -57,11 +64,11 @@ describe('DEMO_CHAT_CONFIG（EmChatContainer 聊天页面配置，对齐 UIKit d
     expect(DEMO_CHAT_CONFIG.input.showSendButton).toBe(false)
   })
 
-  it('注入环信表情包到输入框（stickerPacks：预览 jpg + 实际 gif）', () => {
+  it('注入趣味表情包到输入框（stickerPacks：预览 jpg + 实际 gif）', () => {
     expect(DEMO_CHAT_CONFIG.input.stickerPacks).toBe(DEMO_STICKER_PACKS)
     expect(DEMO_STICKER_PACKS).toHaveLength(1)
     expect(DEMO_STICKER_PACKS[0].id).toBe('huanxin')
-    expect(DEMO_STICKER_PACKS[0].name).toBe('环信表情')
+    expect(DEMO_STICKER_PACKS[0].name).toBe('趣味表情')
     expect(DEMO_STICKER_PACKS[0].stickers).toHaveLength(13)
     expect(DEMO_STICKER_PACKS[0].stickers[0].key).toBe('biubiu')
     expect(DEMO_STICKER_PACKS[0].stickers[0].name).toBe('亮个相吧')

@@ -6,7 +6,7 @@ import type { UIKitDataSource } from '@easemob-community/uikit-im'
 
 import AppInitializer from '@/components/AppInitializer.vue'
 import { DEMO_CUSTOM_CONTACTS } from '@/config/demo'
-import { getSDKInitConfig } from '@/config/dev'
+import { getDevConfig, isAppId, type SDKInitConfig } from '@/config/dev'
 import { useDemoSettings } from '@/composables/useDemoSettings'
 import { useUIKitConfig } from '@/composables/useUIKitConfig'
 import { useUserStore } from '@/store/modules/user'
@@ -14,8 +14,13 @@ import { useUserStore } from '@/store/modules/user'
 const userStore = useUserStore()
 const router = useRouter()
 
-// 刷新自动登录与手动登录使用同一套模式化配置；Provider 不自动初始化 SDK
-const sdkConfig = getSDKInitConfig(userStore.loginMode === 'dev' ? 'dev' : 'phone')
+// 登录页只接受 AppID；Provider 与刷新自动登录都使用已保存的 AppID。
+const configuredAppId = getDevConfig().appKey.trim()
+const sdkConfig: SDKInitConfig = isAppId(configuredAppId) ? { appId: configuredAppId } : {}
+if (userStore.token && (userStore.loginMode !== 'dev' || !sdkConfig.appId)) {
+  userStore.reset()
+  router.replace('/login')
+}
 
 /** Token 过期：清理登录态并返回登录页 */
 function handleTokenExpired() {

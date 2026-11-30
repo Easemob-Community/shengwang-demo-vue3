@@ -2,13 +2,13 @@
 /**
  * UIKit 特性开关 - 更多面板
  *
- * 预留扩展入口：当前提供 UIKit 使用文档跳转（新标签页打开官方文档），
+ * 预留扩展入口：当前提供声网即时通讯文档跳转（新标签页打开官方文档），
  * 后续可在此继续追加其他辅助入口。
  */
 import { useI18n } from 'vue-i18n'
 import { EmIcon } from '@easemob-community/uikit-im'
 
-import { DEMO_ICON_SIZE, DEMO_UIKIT_DOCS_CONFIG } from '@/config/demo'
+import { DEMO_ICON_SIZE, DEMO_IM_DOCS_CONFIG } from '@/config/demo'
 
 defineOptions({ name: 'SettingsMorePanel' })
 
@@ -17,7 +17,7 @@ const { t } = useI18n()
 
 <template>
   <div class="settings-more-panel">
-    <!-- ===== UIKit 文档 ===== -->
+    <!-- ===== 即时通讯文档 ===== -->
     <section class="settings-more-panel__section">
       <h3 class="settings-more-panel__section-title">
         {{ t('features.more.docsSection') }}
@@ -25,7 +25,7 @@ const { t } = useI18n()
 
       <a
         class="settings-more-panel__doc-link"
-        :href="DEMO_UIKIT_DOCS_CONFIG.url"
+        :href="DEMO_IM_DOCS_CONFIG.url"
         target="_blank"
         rel="noopener noreferrer"
       >

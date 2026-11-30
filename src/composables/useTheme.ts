@@ -21,7 +21,7 @@ watch(
       ?.setAttribute('content', dark ? '#141414' : '#ffffff')
     document
       .querySelector<HTMLLinkElement>('link[rel="icon"]')
-      ?.setAttribute('href', dark ? '/favicon-dark.ico' : '/favicon.ico')
+      ?.setAttribute('href', '/login-assets/shengwang-favicon-32.png')
   },
   { immediate: true },
 )

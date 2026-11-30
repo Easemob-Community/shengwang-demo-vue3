@@ -1,63 +1,43 @@
-# easemob-demo-vue3
+# shengwang-demo-vue3
 
-Easemob Demo Vue3 是基于环信 IM SDK构建的 Web 即时通讯 Demo，为开发者提供可直接体验的 IM 功能演示与集成参考。项目覆盖单聊、群聊、消息收发、群组管理、联系人等常用即时通讯能力，同时提供环信 Vue3 UIKit 功能概览，可直观体验 UIKit 的组件能力及可配置效果，助力开发者快速了解环信 Web IM 的产品能力与接入方式。
+声网即时通讯 IM Vue3 Demo 是基于 IM SDK 和 Vue3 UIKit 构建的 Web 即时通讯体验项目，覆盖单聊、群聊、消息收发、群组管理和联系人等能力。项目当前使用开发者体验模式：通过声网项目的 App ID、用户 ID 和临时用户 Token 登录。底层 SDK、UIKit 的现有 npm 包名仍为 `@easemob-community/*`。
 
-## ⚡ 快速上手：接入你自己的环信应用
+## ⚡ 快速上手：接入你的声网 IM 项目
 
-> 从零跑通 Demo（环境要求 → 获取 Demo → 安装运行 → 发单聊/群聊消息）的完整图文步骤见 [`docs/quick-start/`](docs/quick-start/README.md)。
+使用前请准备 Node.js `>=20.19` 和 pnpm `10.24.0`。登录流程只接受 **32 位 App ID + 用户 ID + 临时用户 Token**；登录页不提供手机号短信验证、AppKey 或私有服务器配置。
 
-想把本 Demo 改造成连接**自己的环信应用**？只需三步：配置 AppKey 或 AppID → 创建用户 → 登录。全程在开发模式（`pnpm dev`）下即可完成，无需改动核心代码。
+### 第一步：创建项目并获取登录凭证
 
-### 前置准备
+1. 登录[声网控制台](https://console.shengwang.cn/)，创建通用项目，并在「全部产品 → 即时通讯 IM」中启用 IM 服务。
+2. 在项目总览的「项目信息」中复制 **App ID**。
+3. 在 IM 用户管理中创建至少两个不同用户，获取各自的**临时用户 Token**。临时 Token 有效期为 24 小时；登录客户端时应使用用户 Token，不要使用 App Token。具体步骤见[声网开通 IM 服务文档](https://im.shengwang.cn/docs/product/enable_im.html#_4-%E8%8E%B7%E5%8F%96%E4%B8%B4%E6%97%B6-token)。
 
-1. 前往 [环信控制台](https://console.easemob.com) 注册账号并创建应用；
-2. 在应用详情页获取 **AppKey**（格式为 `orgName#appName`，例如 `1111222233334444#demo`）或 32 位 **AppID**。
-
-### 第一步：配置你的 AppKey 或 AppID
-
-两种方式任选其一。仅在开发者模式登录时，**优先级：登录页开发者配置 > 环境变量**；默认手机号登录始终使用环境变量（实现见 `src/config/dev.ts` 的 `getSDKInitConfig()`）。
-
-**方式一：环境变量（推荐，随仓库走）**
-
-在项目根目录的 `.env.development` 中追加一行，然后重启 `pnpm dev`：
+### 第二步：安装并启动
 
 ```bash
-VITE_APP_KEY=你的orgName#你的appName
+git clone https://github.com/Easemob-Community/shengwang-demo-vue3.git
+cd shengwang-demo-vue3
+pnpm install
+pnpm dev
 ```
-
-**方式二：登录页开发者配置面板（不改文件，即配即用）**
-
-1. 启动 `pnpm dev` 后打开登录页，开发模式下表单右上角的 `</>` 开发者面板默认已展开（生产构建需连点该图标 7 次进入）；
-2. 在「开发者配置」中填入你的 AppKey，点击保存 —— 配置写入 localStorage（key：`easemob-demo-dev-config`）后页面自动刷新生效；
-3. 如使用私有部署的环信服务器，可同时在面板中开启「私有服务器」并填写 IM / REST 服务器地址。
-
-面板也支持直接填写 32 位 AppID，Demo 会自动按 `appId` 初始化 UIKit。AppID 模式由 SDK 动态解析应用配置，不支持固定私有服务器地址，此时面板会自动禁用该选项。
-
-> 提示：在面板配置过 AppKey 或 AppID 后想回退到环境变量，清除 localStorage 中的 `easemob-demo-dev-config` 即可。
-
-### 第二步：创建用户（注册）
-
-环信 IM 的用户体系挂在应用（AppKey）之下，本 Demo 不含注册页面。在你自己的应用下创建用户有两种途径：
-
-- **环信控制台**：进入你的应用 →「用户管理」→ 创建用户（设置用户 ID 与密码）；
-- **服务端 REST API**：调用环信服务端接口注册用户（详见[环信文档中心](https://doc.easemob.com/document/server-side/account_register_authorized_single.html)）。
 
 ### 第三步：登录
 
-**使用开发者模式登录（推荐）**：在登录页 `</>` 开发者面板中切换到 userId + token 登录表单，填入：
+打开终端显示的本地地址（默认 `http://localhost:5173/login`）。先填写 App ID 并点击「应用配置」；页面刷新后，用户 ID、Token 和登录按钮才会解锁。填入同一项目下的用户 ID 和对应的临时用户 Token，点击「立即登录」进入会话页。
 
-- `userId`：上一步创建的环信用户 ID；
-- `token`：该用户的访问 token（可通过环信服务端 REST API 用「用户 ID + 密码」换取，见文档中心「获取用户 token」；token 通常以 `YWMt` 开头）。
+建议在两个浏览器分别登录两个不同用户。双方互相添加好友后体验单聊；创建群组并邀请对方后体验群聊。App ID 配置保存在当前浏览器，新的浏览器需重新配置。
 
-点击登录即可进入会话页，此时所有消息收发都发生在你自己的应用下。
+当前开发者体验登录不需要额外业务后端；正式上线若需自动验证业务身份、签发与续期用户 Token，应增加业务服务端，并将应用密钥仅保存在服务端。
 
-> **关于默认的「手机号 + 短信验证码」登录**：该链路依赖环信官方 Demo 的 App Server（`appserver.easesdk.com`）与官方短信服务，只服务于官方 Demo 的 AppKey。默认登录始终读取 `VITE_APP_KEY`，开发者模式里保存的自定义 AppKey 不会影响它；如果把 `VITE_APP_KEY` 本身换成自己的 AppKey，这条链路仍不可用，请使用开发者模式登录。
->
-> 开发者配置保存成功后会自动刷新页面并保持在开发者模式。启用私有服务器时，IM 地址需填写完整的 `ws://` / `wss://` 地址，REST 地址需填写完整的 `http://` / `https://` 地址；SDK 将直连这些地址，不再请求动态 DNS 配置。
+### 构建与版本
+
+`pnpm build` 会生成静态站点 `dist/`；部署到域名根路径时，服务器需对 Vue Router 的 history 路由配置 `index.html` 回退。当前 Demo 版本为 **0.9.1**，展示值直接读取 `package.json` 的 `version`。后续声网 Demo 发版时，版本号与对应的环信 Demo Vue3 版本保持一致，再执行构建。
+
+> 以下登录后端方案供后续接入参考，当前项目尚未实现业务身份校验、用户 Token 签发或续期接口。
 
 ### 进阶：跳过 Demo 登录页，用自有接口登录直达聊天页
 
-如果你的业务已有自己的账号体系/后端，可以完全不用 Demo 的登录页：自己调接口换取环信 `userId` + `token`，在代码里完成 IM 登录后直接进入 `/chat`。前提仍是第一步已配置好 `VITE_APP_KEY`。
+如果业务已有账号体系和后端，可以让服务端校验业务用户身份，返回该用户对应的**声网 IM 用户 ID 与用户 Token**；前端使用已配置的 App ID 初始化 IM SDK，登录成功后进入 `/chat`。当前登录页要求先保存 App ID，且只接受 32 位 App ID。
 
 **1. 了解登录态链路（改造前必读）**
 
@@ -65,16 +45,16 @@ VITE_APP_KEY=你的orgName#你的appName
 - 登录态持久化在 sessionStorage（key：`webImAuth`，见 `src/store/modules/user.ts` 的 `persistToStorage()`），刷新页面后由 `src/components/AppInitializer.vue` 自动恢复并用凭证重连 IM SDK；
 - IM SDK 的初始化与登录必须在 `EmUIKitProvider` 作用域内通过 `useClient()` 拿到 `init` / `login`（所有路由页面都在 Provider 之下）。
 
-**2. 替换登录页为你自己的登录逻辑**
+**2. 将手动输入 Token 改为调用业务接口**
 
-把 `src/views/login/index.vue` 换成自己的组件（或新增路由），核心代码如下：
+在 `src/views/login/index.vue` 中替换手动输入用户 ID 与临时 Token 的部分（或新增登录路由）。下面的 `/api/im/session` **只是待实现接口示例**，并非项目已提供的 API；请求方式和业务鉴权方式以将来的后端设计为准：
 
 ```vue
 <script setup lang="ts">
 import { useClient } from '@easemob-community/uikit-im'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/modules/user'
-import { getSDKInitConfig } from '@/config/dev'
+import { getDevConfig, isAppId } from '@/config/dev'
 import { initUIKit } from '@/utils/uikit'
 
 const router = useRouter()
@@ -83,53 +63,56 @@ const userStore = useUserStore()
 const { login, init } = useClient()
 
 async function loginWithMyBackend() {
-  // 1. 调你自己的后端接口，换取环信 userId 与 token
-  const { userId, token } = await fetch('/my-api/im-token', { method: 'POST' }).then((r) => r.json())
+  // 1. 当前页面的 App ID 已保存在开发者配置中；字段名 appKey 为历史兼容命名
+  const appId = getDevConfig().appKey.trim()
+  if (!isAppId(appId)) throw new Error('请先配置 App ID')
 
-  // 2. 按 dev 模式初始化 IM SDK 并登录（appKey 来自开发者面板或环境变量）
-  await initUIKit(init, getSDKInitConfig('dev'))
+  // 2. 调用未来的业务接口，取得已通过业务身份校验的用户对应的声网 IM 凭证
+  const { userId, token } = await fetch('/api/im/session', { method: 'POST' }).then((r) => r.json())
+
+  // 3. 用 App ID 初始化 IM SDK，并使用用户 Token 登录
+  await initUIKit(init, { appId })
   await login({ user: userId, accessToken: token })
 
-  // 3. 写入 Demo 登录态（路由守卫凭此放行，persistToStorage 支撑刷新后自动重连）
+  // 4. 写入现有 Demo 登录态，供路由守卫和刷新后自动重连使用
   userStore.setToken(token)
   userStore.setUserId(userId)
-  userStore.setChatToken(token) // 注销账户等接口鉴权用
-  userStore.setAccessToken(token) // 头像上传等 REST 接口鉴权用
+  userStore.setChatToken(token) // 兼容现有 Store 字段
+  userStore.setAccessToken(token) // 兼容现有 Store 字段
   userStore.setLoginMode('dev')
   userStore.persistToStorage()
 
-  // 4. 直达会话页
+  // 5. 直达会话页
   await router.push('/chat')
 }
 </script>
 ```
 
-**3. 后端侧**：你的服务端用环信 App 的 `client_id` / `client_secret` 调环信服务端 REST API 完成「注册用户 → 获取用户 token」（见[环信文档中心](https://docs.easemob.com)），再把 `userId` / `token` 下发给前端。切勿把 AppSecret 放到前端代码里。
+**3. 后端侧**：业务服务端负责验证业务用户身份、维护业务用户与声网 IM 用户 ID 的映射，并按需创建 IM 用户；用声网项目的 **App ID 与 App 证书**生成用户 Token，再把 `userId` 和 `token` 下发给对应用户。App 证书只能保存在服务端。具体鉴权和 Token 生成方式见[声网 IM Token 鉴权文档](https://im.shengwang.cn/docs/sdk/server-side/token_authentication.html)。
 
-完成以上改造后，用户进入应用即由你的逻辑静默登录并落在 `/chat`；刷新页面也会经 AppInitializer 自动重连，不会再看到 Demo 登录页。
+完成接入后可由业务逻辑登录并进入 `/chat`；刷新页面仍由 `AppInitializer` 使用现有登录态尝试重连。**当前项目在 Token 过期时会清除登录态并返回登录页**，未来后端接入时还需补充从后端获取新 Token、续期或重新登录的逻辑。
 
-### 进阶：接入自己的服务端
+### 进阶：接入声网登录后端
 
-若要完整复刻「手机号验证码登录 / 按手机号添加联系人 / 头像上传 / 注销账户」等能力，需要自建一个 App Server 对接环信服务端 API：
+当前开发者体验模式由用户手动填写临时用户 Token，无需业务后端。若改为正式的业务账号登录，建议按以下边界接入：
 
-- Demo 实际使用的接口清单（可直接照抄实现）：[`docs/prod-server-apis.md`](docs/prod-server-apis.md)
-- 前端对接点：
-  - `.env.development` 的 `VITE_APP_SERVER_URL`：改为你的 App Server 地址（`src/api/user.ts` 统一读取）；
-  - `src/api/sms.ts`：短信验证码服务地址默认固定为环信官方域名，自建后改为你的短信服务；
-  - `src/config/captcha.ts`：阿里云滑块验证（仅生产环境启用），自建时替换为你自己的人机验证方案。
+- **服务端**：校验业务登录态，确定用户对应的 IM 用户 ID，按需创建用户，签发用户 Token，并提供 Token 更新能力；App 证书仅存放在服务端。
+- **前端**：在登录页请求业务接口返回的 `userId` / `token`，按 App ID 初始化 UIKit 并登录；Token 即将过期时请求新 Token，更新 SDK 会话及本地登录态。声网 Web SDK 的登录和续期流程见[登录文档](https://im.shengwang.cn/docs/document/web/login.html)。
+
+仓库中仍保留 `src/api/user.ts`、`src/api/sms.ts` 和 [`docs/prod-server-apis.md`](docs/prod-server-apis.md) 等原 Demo 的 App Server／短信接口示例。这些不是当前 App ID 登录链路，也不是未来声网登录后端的现成接口规范，不应直接照抄作为新服务实现。
 
 ### 关键代码索引
 
 | 文件 | 作用 |
 |---|---|
-| `src/config/dev.ts` | AppKey / 私有服务器 / 开发者登录凭据的读取与优先级 |
+| `src/views/login/index.vue` | 当前登录页：配置 App ID、输入用户 ID 与临时用户 Token、调用 UIKit 登录 |
+| `src/config/dev.ts` | App ID 的读取、校验与开发者配置持久化；内部 `appKey` 字段为历史兼容命名 |
 | `src/utils/uikit.ts` | IM SDK 统一初始化入口（`initUIKit`） |
-| `src/App.vue` | `EmUIKitProvider` 挂载点，appKey 注入处 |
+| `src/App.vue` | `EmUIKitProvider` 挂载点，只接受已保存的有效 App ID |
 | `src/components/AppInitializer.vue` | 刷新后用已持久化的凭证自动重连 IM SDK |
-| `src/views/login/components/LoginForm/index.vue` | 登录表单（手机号验证码 / 开发者模式两种登录） |
-| `src/views/login/components/LoginDevConfig/index.vue` | 登录页开发者配置面板（AppKey / AppID / 私有服务器） |
-| `src/composables/useDevMode.ts` | 开发者模式开关（dev 默认开启，生产连点 `</>` 7 次） |
-| `src/api/user.ts` / `src/api/sms.ts` | App Server 与短信服务接口封装 |
+| `src/store/modules/user.ts` | 登录态与用户 ID 的管理，`sessionStorage` 持久化 |
+| `src/views/login/components/LoginForm/index.vue` / `LoginDevConfig/index.vue` | 原登录组件，当前登录页已不再引用 |
+| `src/api/user.ts` / `src/api/sms.ts` | 原 App Server 与短信接口封装，不属于当前登录链路 |
 
 ## 技术栈
 
@@ -209,8 +192,8 @@ pnpm format      # Prettier 格式化
 ## 开发说明
 
 - 路径别名：`@` 指向 `src/`
-- 开发环境接口代理：`/api` -> `VITE_PROXY_TARGET`（见 `vite.config.ts`）；生产环境 `VITE_API_BASE_URL=/api` 需由部署侧（如 Nginx）将 `/api` 同路径代理到后端服务
+- 开发环境接口代理：`/api` -> `VITE_PROXY_TARGET`（见 `vite.config.ts`）；当前手动 Token 登录不调用业务 `/api`。未来接入声网登录后端后，生产环境才需由部署侧将实际业务接口路径代理到后端服务
 - HTTP 封装：`src/api/request.ts` 的 `http.get<T> / http.post<T> / http.put<T> / http.delete<T>` 已做统一拆包与类型声明（自动注入 token、401 统一跳转登录）；共享类型见 `src/types/index.d.ts`
 - 登录态链路：路由守卫 `meta.requiresAuth` 控制页面访问，未登录跳 `/login` 并携带 `redirect` 回跳；登录成功后 `useUserStore().setToken(...)` 即放行
 - 自研 `vue3-uikit` 本地联调时，可在 `vite.config.ts` 的 `resolve.alias` 中指向其源码目录
-- 滑块验证（阿里云验证码 2.0）/ 短信等敏感配置：复制 `.env.production.local.example` 为 `.env.production.local` 并填写真实值（该文件不入库、仅生产构建生效）；代码中通过 `src/config/captcha.ts` 的 `captchaConfig` 读取，`captchaConfig.enabled` 为 false 时业务应跳过滑块验证流程
+- 当前登录只使用 App ID、用户 ID 与用户 Token。未来部署登录后端时，将 App 证书等签发凭据放在服务端环境配置中，不写入前端 `VITE_*` 变量；仓库中的 `.env.production.local.example`、`src/config/captcha.ts` 和短信配置属于保留的旧示例，不是当前登录流程的配置步骤

@@ -1,158 +1,299 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDevMode } from '@/composables/useDevMode'
+import { useRouter } from 'vue-router'
+import { useClient } from '@easemob-community/uikit-im'
+
+import { getDevConfig, isAppId, setDevConfig } from '@/config/dev'
+import { useFeaturePromo } from '@/composables/useFeaturePromo'
+import { useUserStore } from '@/store/modules/user'
+import { trackEvent } from '@/utils/analytics'
+import { initUIKit } from '@/utils/uikit'
 import { DEMO_VERSION, SDK_VERSION, UIKIT_VERSION } from '@/config/version'
-import LoginHero from './components/LoginHero/index.vue'
-import LoginDevConfig from './components/LoginDevConfig/index.vue'
-import LoginForm from './components/LoginForm/index.vue'
 
 defineOptions({ name: 'LoginPage' })
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const router = useRouter()
+const userStore = useUserStore()
+// useClient 依赖 Provider 注入，必须在 setup 中调用。
+const { login, init } = useClient()
 
-// 开发者模式：统一由 useDevMode 管理并持久化，单击退出、连点 7 次进入
-const { devEnabled, remaining, isHinting, registerTap, exitDevMode } = useDevMode()
+const initialConfig = getDevConfig()
+if (
+  initialConfig.devToken ||
+  initialConfig.usePrivateServer ||
+  initialConfig.imServer ||
+  initialConfig.restServer
+) {
+  setDevConfig({
+    ...initialConfig,
+    devToken: '',
+    usePrivateServer: false,
+    imServer: '',
+    restServer: '',
+  })
+}
+const initialAppId = isAppId(initialConfig.appKey) ? initialConfig.appKey.trim() : ''
+const appId = ref(initialAppId)
+const savedAppId = ref(initialAppId)
+const userId = ref(initialConfig.devUserId)
+const token = ref('')
+const showToken = ref(false)
+const loginLoading = ref(false)
+const configError = ref('')
+const loginError = ref('')
+const appIdReady = computed(() => isAppId(appId.value) && appId.value.trim() === savedAppId.value)
 
-// 连点提示 toast（分段反馈：前 4 次静默，之后提示「再点 X 次」）
-const devToast = ref('')
-const devToastVisible = ref(false)
-
-let devToastTimer: ReturnType<typeof setTimeout> | null = null
-
-onUnmounted(() => {
-  if (devToastTimer) clearTimeout(devToastTimer)
-})
-
-function showDevToast(message: string) {
-  devToast.value = message
-  devToastVisible.value = true
-  if (devToastTimer) clearTimeout(devToastTimer)
-  devToastTimer = setTimeout(() => {
-    devToastVisible.value = false
-  }, 2000)
+function clearAppIdErrors() {
+  configError.value = ''
+  loginError.value = ''
 }
 
-const devIconTitle = computed(() => {
-  if (devEnabled.value) return t('login.devModeExitHint')
-  if (isHinting.value) return t('login.devModeHint', { count: remaining.value })
-  return ''
-})
+function saveAppId() {
+  const value = appId.value.trim()
+  configError.value = ''
+  loginError.value = ''
+  if (!isAppId(value)) {
+    configError.value = t('login.appIdInvalid')
+    return
+  }
+  // 沿用旧存储字段，清除可能残留的 AppKey、私有服务器和 Token 配置。
+  setDevConfig({
+    ...getDevConfig(),
+    appKey: value,
+    imServer: '',
+    restServer: '',
+    usePrivateServer: false,
+    devUserId: '',
+    devToken: '',
+  })
+  savedAppId.value = value
+  // Provider 在挂载时读取 AppID，刷新后以新项目重新创建 SDK。
+  window.location.reload()
+}
 
-function handleDevIconClick() {
-  const result = registerTap()
-  if (result.status === 'hint') {
-    showDevToast(t('login.devModeHint', { count: result.remaining }))
-  } else if (result.status === 'enabled') {
-    showDevToast(t('login.devModeEnabled'))
+async function handleLogin() {
+  loginError.value = ''
+  if (!appIdReady.value) {
+    loginError.value = t('login.appIdSaveFirst')
+    return
+  }
+  const currentUserId = userId.value.trim()
+  const currentToken = token.value.trim()
+  if (!currentUserId || !currentToken) {
+    loginError.value = t('login.errorDevRequired')
+    return
+  }
+  loginLoading.value = true
+  trackEvent('login', 'submit', 'dev')
+  try {
+    await initUIKit(init, { appId: savedAppId.value })
+    await login({ user: currentUserId, accessToken: currentToken })
+    userStore.setToken(currentToken)
+    userStore.setUserId(currentUserId)
+    userStore.setChatToken(currentToken)
+    userStore.setAccessToken(currentToken)
+    userStore.setLoginMode('dev')
+    userStore.persistToStorage()
+    useFeaturePromo().resetOnLogin()
+    // 只记住用户 ID；临时 Token 不持久化在开发者配置中。
+    setDevConfig({ ...getDevConfig(), devUserId: currentUserId, devToken: '' })
+    trackEvent('login', 'success', 'dev')
+    await router.push('/chat')
+  } catch (error) {
+    const message = error instanceof Error ? error.message : t('login.errorLoginFailed')
+    trackEvent('login', 'fail', `dev:${message.slice(0, 60)}`)
+    loginError.value = message
+  } finally {
+    loginLoading.value = false
   }
 }
 </script>
 
 <template>
   <div class="login-page">
-    <!-- 背景渐变 -->
-    <div class="login-page__bg" />
+    <div class="login-page__glow" aria-hidden="true" />
+    <header class="login-page__header">
+      <a
+        class="login-page__brand"
+        href="https://www.shengwang.cn/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img src="/login-assets/shengwang-logo.svg" :alt="$t('login.brandName')" />
+        <span class="login-page__brand-divider" />
+        <span>{{ $t('login.brandProduct') }}</span>
+      </a>
+      <a
+        class="login-page__header-link"
+        href="https://im.shengwang.cn/docs/product/enable_im.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ $t('login.viewDocs') }} <span aria-hidden="true">↗</span>
+      </a>
+    </header>
 
-    <!-- 右上角紫色光晕 -->
-    <div class="login-page__light-burst">
-      <div class="login-page__light-burst-main" />
-      <div class="login-page__light-burst-magenta" />
-      <div class="login-page__light-burst-indigo" />
-      <div class="login-page__light-burst-core" />
-    </div>
+    <main class="login-page__main">
+      <section class="login-page__login-card" :aria-label="$t('login.cardTitle')">
+        <div class="login-page__eyebrow"><span />{{ $t('login.developerMode') }}</div>
+        <h1>{{ $t('login.cardTitle') }}</h1>
+        <p class="login-page__intro">{{ $t('login.cardDescription') }}</p>
 
-    <!-- 噪点纹理 -->
-    <div class="login-page__noise" />
+        <div class="login-page__section-label"><span>01</span>{{ $t('login.appConfig') }}</div>
+        <div class="login-page__field">
+          <label for="login-app-id">App ID</label>
+          <div class="login-page__app-id-row">
+            <input
+              id="login-app-id"
+              v-model="appId"
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="32"
+              :placeholder="$t('login.appIdPlaceholder')"
+              :aria-invalid="Boolean(configError)"
+              @input="clearAppIdErrors"
+            />
+            <button
+              type="button"
+              class="login-page__save-button"
+              :disabled="appIdReady"
+              @click="saveAppId"
+            >
+              {{ appIdReady ? $t('login.configured') : $t('login.applyAppId') }}
+            </button>
+          </div>
+          <p v-if="configError" class="login-page__error" role="alert">{{ configError }}</p>
+          <p v-else class="login-page__field-hint">{{ $t('login.appIdHint') }}</p>
+        </div>
 
-    <!-- 左上角 Logo -->
-    <a
-      href="https://www.easemob.com"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="login-page__logo"
-    >
-      <img src="/login-assets/logo.svg" :alt="$t('app.title')" />
-    </a>
-
-    <!-- 主内容区 -->
-    <div class="login-page__content">
-      <div class="login-page__layout">
-        <!-- 左侧主视觉 -->
-        <LoginHero />
-
-        <!-- 右侧表单面板 -->
-        <div class="login-page__form-panel">
-          <div class="login-page__form-card">
-            <!-- 顶部 shimmer 线 -->
-            <div class="login-page__shimmer login-page__shimmer--top" />
-
-            <!-- 开发者模式图标 -->
-            <div class="login-page__dev-icon-wrap">
+        <div class="login-page__section-label login-page__section-label--login">
+          <span>02</span>{{ $t('login.loginConfig') }}
+        </div>
+        <p v-if="!appIdReady" class="login-page__login-lock" role="status">
+          {{ $t('login.configureAppIdFirst') }}
+        </p>
+        <form
+          class="login-page__form"
+          :class="{ 'login-page__form--locked': !appIdReady }"
+          @submit.prevent="handleLogin"
+        >
+          <div class="login-page__field">
+            <label for="login-user-id">{{ $t('login.userIdLabel') }}</label>
+            <input
+              id="login-user-id"
+              v-model="userId"
+              type="text"
+              autocomplete="username"
+              :disabled="!appIdReady || loginLoading"
+              :placeholder="$t('login.devUserIdPlaceholder')"
+            />
+          </div>
+          <div class="login-page__field">
+            <label for="login-token">{{ $t('login.tokenLabel') }}</label>
+            <div class="login-page__token-wrap">
+              <input
+                id="login-token"
+                v-model="token"
+                :type="showToken ? 'text' : 'password'"
+                autocomplete="off"
+                spellcheck="false"
+                :disabled="!appIdReady || loginLoading"
+                :placeholder="$t('login.devTokenPlaceholder')"
+              />
               <button
                 type="button"
-                class="login-page__dev-icon"
-                :class="{
-                  'login-page__dev-icon--active': devEnabled,
-                  'login-page__dev-icon--hint': isHinting,
-                }"
-                :title="devIconTitle"
-                @click="handleDevIconClick"
+                class="login-page__token-toggle"
+                :disabled="!appIdReady || loginLoading"
+                @click="showToken = !showToken"
               >
-                &lt;/&gt;
+                {{ showToken ? $t('login.hideToken') : $t('login.showToken') }}
               </button>
             </div>
-
-            <div class="login-page__form-body">
-              <!-- 标题 -->
-              <div class="login-page__titles">
-                <p class="login-page__subtitle">{{ $t('login.subtitle') }}</p>
-                <h2 class="login-page__title">
-                  <!-- 中文标题使用设计稿 SVG（仅含中文「环信即时通讯云」），其他语言回退文字 -->
-                  <img
-                    v-if="locale === 'zh-CN'"
-                    class="login-page__title-img"
-                    src="/login-assets/title.svg"
-                    :alt="$t('login.mainTitle')"
-                  />
-                  <template v-else>{{ $t('login.mainTitle') }}</template>
-                </h2>
-                <p class="login-page__tagline">{{ $t('login.tagline') }}</p>
-              </div>
-
-              <!-- 开发者配置 -->
-              <LoginDevConfig v-show="devEnabled" @exit="exitDevMode" />
-
-              <!-- 登录表单 -->
-              <LoginForm :dev-mode="devEnabled" />
-            </div>
-
-            <!-- 底部 shimmer 线 -->
-            <div class="login-page__shimmer login-page__shimmer--bottom" />
           </div>
+          <p v-if="loginError" class="login-page__error" role="alert">{{ loginError }}</p>
+          <button
+            class="login-page__submit"
+            :class="{ 'login-page__submit--loading': loginLoading }"
+            type="submit"
+            :disabled="!appIdReady || loginLoading"
+          >
+            {{ loginLoading ? $t('login.loggingIn') : $t('login.login') }}
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <p class="login-page__token-note">{{ $t('login.tokenNote') }}</p>
+      </section>
+
+      <aside class="login-page__guide" :aria-label="$t('login.guideTitle')">
+        <span class="login-page__guide-kicker">QUICK START · IM</span>
+        <h2>{{ $t('login.guideTitle') }}</h2>
+        <p class="login-page__guide-intro">{{ $t('login.guideDescription') }}</p>
+        <div class="login-page__visual">
+          <img src="/login-assets/shengwang-im.png" :alt="$t('login.imImageAlt')" />
+          <span class="login-page__visual-badge"><span />{{ $t('login.imImageBadge') }}</span>
         </div>
-      </div>
-    </div>
+        <ol class="login-page__steps">
+          <li>
+            <span>01</span>
+            <div>
+              <strong>{{ $t('login.stepOneTitle') }}</strong>
+              <p>{{ $t('login.stepOneText') }}</p>
+            </div>
+          </li>
+          <li>
+            <span>02</span>
+            <div>
+              <strong>{{ $t('login.stepTwoTitle') }}</strong>
+              <p>{{ $t('login.stepTwoText') }}</p>
+            </div>
+          </li>
+          <li>
+            <span>03</span>
+            <div>
+              <strong>{{ $t('login.stepThreeTitle') }}</strong>
+              <p>{{ $t('login.stepThreeText') }}</p>
+            </div>
+          </li>
+        </ol>
+        <div class="login-page__experience-tip">
+          <strong>{{ $t('login.experienceTipTitle') }}</strong>
+          <p>{{ $t('login.experienceTipText') }}</p>
+        </div>
+        <div class="login-page__guide-actions">
+          <a
+            class="login-page__console-link"
+            href="https://console.shengwang.cn/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ $t('login.openConsole') }} <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            class="login-page__docs-link"
+            href="https://im.shengwang.cn/docs/product/enable_im.html#_4-%E8%8E%B7%E5%8F%96%E4%B8%B4%E6%97%B6-token"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ $t('login.fullGuide') }} <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </aside>
+    </main>
 
-    <!-- 底部版本信息 -->
-    <div class="login-page__footer">
-      <p>{{ $t('login.footer.copyright') }}</p>
-      <span>|</span>
-      <button type="button">
-        {{
-          $t('login.footer.sdkVersion', {
-            sdkVersion: SDK_VERSION,
-            uikitVersion: UIKIT_VERSION,
-            demoVersion: DEMO_VERSION,
-          })
-        }}
-      </button>
-    </div>
-
-    <!-- 连点提示 toast -->
-    <Transition name="dev-toast">
-      <div v-if="devToastVisible" class="login-page__dev-toast">{{ devToast }}</div>
-    </Transition>
+    <footer class="login-page__footer">
+      <span>{{ $t('login.footer.copyright') }}</span>
+      <span>{{
+        $t('login.footer.sdkVersion', {
+          sdkVersion: SDK_VERSION,
+          uikitVersion: UIKIT_VERSION,
+          demoVersion: DEMO_VERSION,
+        })
+      }}</span>
+    </footer>
   </div>
 </template>
 

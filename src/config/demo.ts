@@ -160,8 +160,16 @@ export const DEMO_CUSTOM_CONTACTS: UiContact[] = [
 ]
 
 /** 环信表情资源（glob：*.gif 为动图、*.jpg 为预览图，query ?url 得到资源地址） */
-const huanxinGifs = import.meta.glob('../assets/emojis/huanxin/*.gif', { eager: true, query: '?url', import: 'default' })
-const huanxinCovers = import.meta.glob('../assets/emojis/huanxin/*-封面.jpg', { eager: true, query: '?url', import: 'default' })
+const huanxinGifs = import.meta.glob('../assets/emojis/huanxin/*.gif', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+const huanxinCovers = import.meta.glob('../assets/emojis/huanxin/*-封面.jpg', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
 
 /**
  * 环信内置表情包（本地资源，预览 jpg + 实际动图 gif）。
@@ -171,7 +179,7 @@ const huanxinCovers = import.meta.glob('../assets/emojis/huanxin/*-封面.jpg', 
 export const DEMO_STICKER_PACKS: EmojiStickerPack[] = [
   {
     id: 'huanxin',
-    name: '环信表情',
+    name: '趣味表情',
     iconUrl: huanxinCovers['../assets/emojis/huanxin/biubiu-封面.jpg'],
     stickers: HUANXIN_EMOJI_META.map(({ key, name }) => ({
       key,
@@ -230,10 +238,10 @@ export const DEMO_ICON_SIZE = {
   back: 20,
 } as const
 
-/** ===== UIKit 文档配置 ===== */
-export const DEMO_UIKIT_DOCS_CONFIG = {
-  /** UIKit 使用文档地址：「更多」面板跳转查看详细配置（Vue3 UIKit 文档站，新标签页打开） */
-  url: 'https://webim-vue-uikit-docs.easemob.com/',
+/** ===== 声网即时通讯文档配置 ===== */
+export const DEMO_IM_DOCS_CONFIG = {
+  /** 「更多」面板跳转声网即时通讯文档，新标签页打开 */
+  url: 'https://im.shengwang.cn/docs/',
 } as const
 
 /** ===== 布局配置 ===== */
