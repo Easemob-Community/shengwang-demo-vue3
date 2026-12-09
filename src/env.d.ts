@@ -4,6 +4,8 @@
 declare const __SDK_VERSION__: string
 
 interface ImportMetaEnv {
+  /** 开启同源后端 SSO 登录入口；密钥只配置在服务端。 */
+  readonly VITE_SSO_ENABLED?: string
   readonly VITE_API_BASE_URL: string
   /** 请求超时时间（毫秒），未配置时默认 15000 */
   readonly VITE_API_TIMEOUT?: string

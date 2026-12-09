@@ -19,6 +19,10 @@
   // 四级弱文字（页面级空状态占位文案 / 图标，对齐 Figma 新 Demo 空状态 #ccc）
   --color-text-quaternary: #cccccc;
   --color-bg: #ffffff;
+  // 登录页沿用独立深蓝背景，两种应用主题下保持可读对比度。
+  --color-login-text: #f5f8ff;
+  --color-login-muted: #bdcbe5;
+  --color-login-border: rgba(255, 255, 255, 0.25);
   --color-bg-secondary: #f5f6f7;
   --color-border: #e5e6eb;
   --color-nav-icon-inactive: #b7c1c7;
@@ -31,6 +35,9 @@
 }
 
 html.dark {
+  --color-login-text: #f5f8ff;
+  --color-login-muted: #bdcbe5;
+  --color-login-border: rgba(255, 255, 255, 0.25);
   // Demo 自有深色色板（中性灰，Ant 风格）：UIKit 深色主题反过来覆写对齐到这套变量，
   // 见文件底部 [data-uikit-theme='dark'] 覆写块——验证 UIKit 样式可调能力。
   --color-primary: #33b1ff;

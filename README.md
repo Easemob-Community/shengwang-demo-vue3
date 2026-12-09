@@ -1,6 +1,6 @@
 # shengwang-demo-vue3
 
-声网即时通讯 IM Vue3 Demo 是基于 IM SDK 和 Vue3 UIKit 构建的 Web 即时通讯体验项目，覆盖单聊、群聊、消息收发、群组管理和联系人等能力。项目当前使用开发者体验模式：通过声网项目的 App ID、用户 ID 和临时用户 Token 登录。底层 SDK、UIKit 的现有 npm 包名仍为 `@easemob-community/*`。
+声网即时通讯 IM Vue3 Demo 是基于 IM SDK 和 Vue3 UIKit 构建的 Web 即时通讯体验项目，覆盖单聊、群聊、消息收发、群组管理和联系人等能力。下载源码构建自己的应用时，使用开发者体验模式，通过自己声网项目的 App ID、用户 ID 和临时用户 Token 登录，无需接入额外登录服务。底层 SDK、UIKit 的现有 npm 包名仍为 `@easemob-community/*`。
 
 ## ⚡ 快速上手：接入你的声网 IM 项目
 
