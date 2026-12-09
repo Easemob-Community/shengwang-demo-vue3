@@ -96,6 +96,11 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       open: false,
       proxy: {
+        // SSO 后端路由保留 /api 前缀，与生产 Nginx 一致。
+        '/api/auth': {
+          target: env.VITE_SSO_PROXY_TARGET || 'http://localhost:8096',
+          changeOrigin: true,
+        },
         // 后端接口代理，按需调整 target
         '/api': {
           target: env.VITE_PROXY_TARGET || 'http://localhost:8080',

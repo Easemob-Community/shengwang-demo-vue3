@@ -8,8 +8,7 @@ import { trackEvent } from '@/utils/analytics'
 
 /**
  * 添加联系人弹窗：复用 UIKit 内置 EmAddContactModal（单输入框 + 附言，无短信验证码链路）。
- * 输入支持手机号或环信用户 ID——手机号由 useContactAdd.addByKeyword 经 App Server
- * 解析为用户 ID 后发送好友申请；已是好友 / 用户不存在等错误由 UIKit 弹窗错误区展示。
+ * 只支持 IM 用户 ID；已是好友 / 用户不存在等错误由 UIKit 弹窗错误区展示。
  */
 
 defineOptions({ name: 'AddContactModal' })
