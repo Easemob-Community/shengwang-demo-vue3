@@ -28,6 +28,27 @@ describe('user store', () => {
     expect(store.token).toBe('abc')
   })
 
+  it('SSO 凭据只在内存中恢复，路由恢复不会覆盖当前用户', () => {
+    const store = useUserStore()
+    store.setToken('old-dev-token')
+    store.persistToStorage()
+    store.setSsoCredentials({
+      appKey: 'testorg#testapp',
+      userId: 'im_sso',
+      imToken: 'sso-token',
+      expiresAt: 1234,
+      groupId: 'group',
+    })
+    store.persistToStorage()
+    expect(sessionStorage.getItem('webImAuth')).toBeNull()
+    store.restoreFromStorage()
+    expect(store.token).toBe('sso-token')
+    expect(store.ssoAppKey).toBe('testorg#testapp')
+    store.reset()
+    expect(store.ssoAppKey).toBe('')
+    expect(store.token).toBe('')
+  })
+
   it('可写入手机号与各类 token', () => {
     const store = useUserStore()
     store.setPhoneNumber('13800000000')

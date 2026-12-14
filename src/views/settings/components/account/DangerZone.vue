@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { EmIcon, EmModal, useToast, useUIKit } from '@easemob-community/uikit-im'
 
 import { deleteAccount } from '@/api/user'
+import { logoutSso } from '@/api/sso'
 import { useUserStore } from '@/store/modules/user'
 
 defineOptions({ name: 'DangerZone' })
@@ -32,6 +33,8 @@ async function confirmLogout() {
   if (isLoggingOut.value) return
   isLoggingOut.value = true
   try {
+    if (userStore.loginMode === 'sso') await logoutSso()
+    userStore.reset()
     // UIKit logout 内部会关闭 SDK 连接并清理全局 store
     await logout()
     // 清理本地 Pinia 与 sessionStorage 凭证

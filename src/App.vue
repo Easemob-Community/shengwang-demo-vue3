@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { EmUIKitProvider } from '@easemob-community/uikit-im'
 import type { UIKitDataSource } from '@easemob-community/uikit-im'
@@ -14,18 +14,34 @@ import { useUserStore } from '@/store/modules/user'
 const userStore = useUserStore()
 const router = useRouter()
 
-// 登录页只接受 AppID；Provider 与刷新自动登录都使用已保存的 AppID。
+// 开发者模式使用已保存的 AppID，在线体验使用后端提供的 AppKey。
 const configuredAppId = getDevConfig().appKey.trim()
-const sdkConfig: SDKInitConfig = isAppId(configuredAppId) ? { appId: configuredAppId } : {}
-if (userStore.token && (userStore.loginMode !== 'dev' || !sdkConfig.appId)) {
+const sdkConfig: SDKInitConfig =
+  userStore.loginMode === 'sso'
+    ? { appKey: userStore.ssoAppKey }
+    : isAppId(configuredAppId)
+      ? { appId: configuredAppId }
+      : {}
+if (
+  userStore.token &&
+  (!['dev', 'sso'].includes(userStore.loginMode) || !(sdkConfig.appId || sdkConfig.appKey))
+) {
   userStore.reset()
   router.replace('/login')
 }
 
 /** Token 过期：清理登录态并返回登录页 */
+const initializer = ref<InstanceType<typeof AppInitializer> | null>(null)
 function handleTokenExpired() {
+  if (userStore.loginMode === 'sso') {
+    void initializer.value?.renewSession()
+    return
+  }
   userStore.reset()
   router.replace('/login')
+}
+function handleTokenWillExpire() {
+  if (userStore.loginMode === 'sso') void initializer.value?.renewSession()
 }
 
 // UIKit 与 Demo 本体联动：语言（en-US → en）与主题（light/dark）
@@ -84,6 +100,7 @@ const providerDataSource = computed<UIKitDataSource | undefined>(() =>
     :app-id="sdkConfig.appId"
     :auto-init="false"
     :on-token-expired="handleTokenExpired"
+    :on-token-will-expire="handleTokenWillExpire"
     :locale="uikitLocale"
     :theme="uikitTheme"
     :enable-contact="providerEnableContact"
@@ -105,7 +122,7 @@ const providerDataSource = computed<UIKitDataSource | undefined>(() =>
     :notice-config="noticeConfig"
     :logger="loggerConfig"
   >
-    <AppInitializer :sdk-config="sdkConfig">
+    <AppInitializer ref="initializer" :sdk-config="sdkConfig">
       <router-view />
     </AppInitializer>
   </EmUIKitProvider>

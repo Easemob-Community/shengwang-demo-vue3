@@ -132,7 +132,7 @@ export default {
     addSelfError: 'You cannot add yourself as a contact',
     addContact: {
       addSuccess: 'Friend request sent',
-      errorRequired: 'Please enter a phone number or user ID',
+      errorRequired: 'Please enter a user ID',
     },
   },
   features: {
@@ -511,6 +511,30 @@ export default {
     auto: 'System',
   },
   login: {
+    modeLabel: 'Sign-in method',
+    ssoMode: 'Online demo',
+    ssoTitle: 'Try Shengwang IM',
+    ssoDescription:
+      'Sign in with your Shengwang account to create a demo account, add an official contact, and get your own demo group.',
+    ssoNotConfigured: 'SSO is not available yet. You can use developer mode.',
+    ssoFailed:
+      'Sign-in or demo setup failed. Try again, or ask an administrator to check the service configuration.',
+    ssoLogin: 'Shengwang Account SSO Sign-in',
+    ssoRetry: 'Retry demo setup',
+    ssoAvatarUnavailable: 'Avatar uploads are not available in the SSO demo yet.',
+    ssoGuideTitle: 'Start chatting in three steps',
+    ssoGuideDescription: 'Follow these steps to explore direct chats, groups, and rich messages.',
+    ssoStepOne: 'Sign in with Shengwang Account SSO',
+    ssoStepOneText:
+      'Use the sign-in button on the left to log in with your Shengwang account and authorize.',
+    ssoStepTwo: 'Find official contacts and your demo group',
+    ssoStepTwoText:
+      'Back in the Demo, open the official contact or Shengwang IM Demo group to read the welcome messages.',
+    ssoStepThree: 'Send your first message',
+    ssoStepThreeText: 'Try text, stickers, images, and files, then explore more chat features.',
+    ssoTipTitle: 'Invite a friend to try it together',
+    ssoTipText:
+      'Ask a friend to sign in with their own Shengwang account. Add each other by user ID to try sending and receiving messages.',
     brandName: 'Shengwang',
     brandProduct: 'Instant Messaging IM',
     viewDocs: 'Documentation',
