@@ -12,6 +12,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { EmTextMessage, STREAM_MESSAGE_STATUS } from '@easemob-community/uikit-im'
 import type { TextMessageType, UiMessage } from '@easemob-community/uikit-im'
+import { renderSafeMarkdown } from '@/utils/markdown'
 
 type MarkdownItInstance = InstanceType<typeof import('markdown-it').default>
 
@@ -60,7 +61,7 @@ onMounted(() => {
 /** 渲染后的 markdown HTML（实例未就绪前为空，模板侧展示原始文本兜底） */
 const renderedHtml = computed(() => {
   const content = (props.message.body as { content?: string }).content || ''
-  return md.value ? md.value.render(content) : ''
+  return md.value ? renderSafeMarkdown(md.value, content) : ''
 })
 
 /** markdown-it 就绪前的兜底原始文本 */
