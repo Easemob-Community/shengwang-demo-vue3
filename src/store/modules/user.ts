@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { SsoImCredentials } from '@/api/sso'
 
 /** 登录凭证在 sessionStorage 中的 key，与 React Demo 保持一致 */
 const WEB_IM_AUTH_KEY = 'webImAuth'
@@ -14,7 +15,9 @@ interface UserState {
   /** SDK 登录后的 accessToken，用于头像上传等 REST 接口鉴权 */
   accessToken: string
   /** 登录模式：dev 为开发者模式，phone 为手机号模式 */
-  loginMode: 'dev' | 'phone' | ''
+  loginMode: 'dev' | 'phone' | 'sso' | ''
+  ssoAppKey: string
+  tokenExpiresAt: number
 }
 
 /** 从 sessionStorage 恢复登录凭证 */
@@ -24,6 +27,7 @@ function readAuthFromStorage(): Partial<UserState> {
     const raw = sessionStorage.getItem(WEB_IM_AUTH_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Partial<UserState>
+    if (parsed.loginMode === 'sso') return {}
     return parsed
   } catch {
     return {}
@@ -42,9 +46,21 @@ export const useUserStore = defineStore('user', {
       chatToken: persisted.chatToken ?? '',
       accessToken: persisted.accessToken ?? '',
       loginMode: (persisted.loginMode as UserState['loginMode']) ?? '',
+      ssoAppKey: '',
+      tokenExpiresAt: 0,
     }
   },
   actions: {
+    /** SSO 用户 Token 仅存内存，刷新时通过服务端会话重新获取。 */
+    setSsoCredentials(credentials: SsoImCredentials) {
+      sessionStorage.removeItem(WEB_IM_AUTH_KEY)
+      this.$reset()
+      this.loginMode = 'sso'
+      this.ssoAppKey = credentials.appKey
+      this.userId = credentials.userId
+      this.token = credentials.imToken
+      this.tokenExpiresAt = credentials.expiresAt
+    },
     setToken(token: string) {
       this.token = token
     },
@@ -69,6 +85,7 @@ export const useUserStore = defineStore('user', {
     /** 将当前登录态持久化到 sessionStorage */
     persistToStorage() {
       if (typeof window === 'undefined') return
+      if (this.loginMode === 'sso') return
       const payload: Partial<UserState> = {
         token: this.token,
         userId: this.userId,
@@ -82,6 +99,7 @@ export const useUserStore = defineStore('user', {
     },
     /** 从 sessionStorage 恢复登录态 */
     restoreFromStorage() {
+      if (this.loginMode === 'sso') return
       const persisted = readAuthFromStorage()
       this.token = persisted.token ?? ''
       this.userId = persisted.userId ?? ''

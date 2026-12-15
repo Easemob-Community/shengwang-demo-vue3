@@ -1,0 +1,52 @@
+diff --git a/v3/types.cjs b/v3/types.cjs
+index 11ed4dfc4745f9af1f1501874576b78b77d294ef..455b9bee697d67648259791deafbe645ecc037ac 100644
+--- a/v3/types.cjs
++++ b/v3/types.cjs
+@@ -1777,6 +1777,21 @@ class ZodArray extends ZodType {
+             });
+             return parseUtil_js_1.INVALID;
+         }
++        // WebIM 安全回移：整个 parse 共享数组元素预算，先拒绝超量输入再分配逐项校验结果。
++        const budget = ctx.common.__webimArrayBudget ?? 4096;
++        if (ctx.data.length > budget) {
++            (0, parseUtil_js_1.addIssueToContext)(ctx, {
++                code: ZodError_js_1.ZodIssueCode.too_big,
++                maximum: budget,
++                type: "array",
++                inclusive: true,
++                exact: false,
++                fatal: true,
++                message: "Array validation budget exceeded",
++            });
++            return parseUtil_js_1.INVALID;
++        }
++        ctx.common.__webimArrayBudget = budget - ctx.data.length;
+         if (def.exactLength !== null) {
+             const tooBig = ctx.data.length > def.exactLength.value;
+             const tooSmall = ctx.data.length < def.exactLength.value;
+diff --git a/v3/types.js b/v3/types.js
+index 40b11c0f01b2af54e0ed48e198607bd8836d9a63..d10e0a4e3c732ed9f12ebbce22aa6e321cdac4b6 100644
+--- a/v3/types.js
++++ b/v3/types.js
+@@ -1756,6 +1756,21 @@ export class ZodArray extends ZodType {
+             });
+             return INVALID;
+         }
++        // WebIM 安全回移：整个 parse 共享数组元素预算，先拒绝超量输入再分配逐项校验结果。
++        const budget = ctx.common.__webimArrayBudget ?? 4096;
++        if (ctx.data.length > budget) {
++            addIssueToContext(ctx, {
++                code: ZodIssueCode.too_big,
++                maximum: budget,
++                type: "array",
++                inclusive: true,
++                exact: false,
++                fatal: true,
++                message: "Array validation budget exceeded",
++            });
++            return INVALID;
++        }
++        ctx.common.__webimArrayBudget = budget - ctx.data.length;
+         if (def.exactLength !== null) {
+             const tooBig = ctx.data.length > def.exactLength.value;
+             const tooSmall = ctx.data.length < def.exactLength.value;

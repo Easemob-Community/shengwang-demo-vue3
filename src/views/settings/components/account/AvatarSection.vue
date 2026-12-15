@@ -40,8 +40,14 @@ function closeAvatarModal() {
 
 async function confirmAvatarUpdate(blob: Blob) {
   if (isAvatarSaving.value) return
-  if (userStore.loginMode === 'dev') {
-    showError(t('settings.account.devModeAvatarDisabled'))
+  if (userStore.loginMode === 'dev' || userStore.loginMode === 'sso') {
+    showError(
+      t(
+        userStore.loginMode === 'sso'
+          ? 'login.ssoAvatarUnavailable'
+          : 'settings.account.devModeAvatarDisabled',
+      ),
+    )
     return
   }
   isAvatarSaving.value = true

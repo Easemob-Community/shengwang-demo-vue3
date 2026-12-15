@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   currentUser: 'me',
   chatToken: 'chat-token',
   accessToken: 'access-token',
+  loginMode: 'phone',
 }))
 
 vi.mock('@/api/user', () => ({
@@ -23,6 +24,7 @@ vi.mock('@/api/user', () => ({
 
 vi.mock('@/store/modules/user', () => ({
   useUserStore: () => ({
+    loginMode: mocks.loginMode,
     chatToken: mocks.chatToken,
     accessToken: mocks.accessToken,
   }),
@@ -51,9 +53,16 @@ describe('useContactAdd', () => {
     mocks.currentUser = 'me'
     mocks.chatToken = 'chat-token'
     mocks.accessToken = 'access-token'
+    mocks.loginMode = 'phone'
   })
 
   describe('addByKeyword（用户 ID）', () => {
+    it('SSO 模式按 IM 用户 ID 添加，不向旧手机号服务发送官方应用凭据', async () => {
+      mocks.loginMode = 'sso'
+      await useContactAdd().addByKeyword('13800000000')
+      expect(mocks.getUserByPhoneApi).not.toHaveBeenCalled()
+      expect(mocks.addContact).toHaveBeenCalledWith('13800000000', undefined)
+    })
     it('直接按用户 ID 发送好友申请并透传验证消息', async () => {
       const { addByKeyword } = useContactAdd()
       await addByKeyword('abc123', '你好')
@@ -103,81 +112,12 @@ describe('useContactAdd', () => {
     })
   })
 
-  describe('addByKeyword（手机号）', () => {
-    it('先经 App Server 解析为用户 ID，再发送好友申请', async () => {
-      mocks.getUserByPhoneApi.mockResolvedValue({ chatUserName: 'abc123' })
-
-      const { addByKeyword } = useContactAdd()
-      await addByKeyword('13800138000', '你好')
-
-      expect(mocks.getUserByPhoneApi).toHaveBeenCalledWith(
-        '13800138000',
-        'access-token',
-        'me',
-      )
-      expect(mocks.addContact).toHaveBeenCalledWith('abc123', '你好')
-    })
-
-    it('兼容 chatUserName 嵌套在 data 字段下的响应', async () => {
-      mocks.getUserByPhoneApi.mockResolvedValue({ data: { chatUserName: 'abc123' } })
-
-      const { addByKeyword } = useContactAdd()
-      await addByKeyword('13800138000')
-
-      expect(mocks.addContact).toHaveBeenCalledWith('abc123', undefined)
-    })
-
-    it('accessToken 为空时回退使用 chatToken 鉴权', async () => {
-      mocks.accessToken = ''
-      mocks.getUserByPhoneApi.mockResolvedValue({ chatUserName: 'abc123' })
-
-      const { addByKeyword } = useContactAdd()
-      await addByKeyword('13800138000')
-
-      expect(mocks.getUserByPhoneApi).toHaveBeenCalledWith('13800138000', 'chat-token', 'me')
-    })
-
-    it('App Server 返回用户不存在时提示用户存在性文案且不调用 SDK', async () => {
-      mocks.getUserByPhoneApi.mockRejectedValue(new Error('UserId 13800138000 does not exist.'))
-
-      const { addByKeyword } = useContactAdd()
-
-      await expect(addByKeyword('13800138000')).rejects.toThrow('用户不存在')
-      expect(mocks.addContact).not.toHaveBeenCalled()
-    })
-
-    it('App Server 返回空 chatUserName 时提示用户不存在', async () => {
-      mocks.getUserByPhoneApi.mockResolvedValue({})
-
-      const { addByKeyword } = useContactAdd()
-
-      await expect(addByKeyword('13800138000')).rejects.toThrow(
-        i18n.global.t('contacts.userNotExist'),
-      )
-      expect(mocks.addContact).not.toHaveBeenCalled()
-    })
-
-    it('解析结果是自己时拦截并提示不能添加自己', async () => {
-      mocks.getUserByPhoneApi.mockResolvedValue({ chatUserName: 'me' })
-
-      const { addByKeyword } = useContactAdd()
-
-      await expect(addByKeyword('13800138000')).rejects.toThrow(
-        i18n.global.t('contacts.addSelfError'),
-      )
-      expect(mocks.addContact).not.toHaveBeenCalled()
-    })
-
-    it('解析结果已是好友时前置拦截，不再调用 SDK 添加', async () => {
-      mocks.getUserByPhoneApi.mockResolvedValue({ chatUserName: 'abc123' })
-      mocks.contacts.push({ userId: 'abc123' })
-
-      const { addByKeyword } = useContactAdd()
-
-      await expect(addByKeyword('13800138000')).rejects.toThrow(
-        i18n.global.t('contacts.alreadyFriend'),
-      )
-      expect(mocks.addContact).not.toHaveBeenCalled()
+  describe('只按用户 ID 添加', () => {
+    it.each(['dev', 'phone', 'sso'])('所有登录模式 %s 都不调用手机号查询服务', async (mode) => {
+      mocks.loginMode = mode
+      await useContactAdd().addByKeyword(' 13800138000 ', '你好')
+      expect(mocks.getUserByPhoneApi).not.toHaveBeenCalled()
+      expect(mocks.addContact).toHaveBeenCalledWith('13800138000', '你好')
     })
   })
 

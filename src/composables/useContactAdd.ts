@@ -1,15 +1,9 @@
 import { useContact, useUIKit } from '@easemob-community/uikit-im'
 
-import { PHONE_REGEX } from '@/api/sms'
-import { getUserByPhoneApi, mapPhoneQueryError } from '@/api/user'
 import i18n from '@/locales'
-import { useUserStore } from '@/store/modules/user'
 
 /**
- * 添加联系人（单个输入框，支持手机号或环信用户 ID）：
- *
- * - addByKeyword：输入为手机号时先经 App Server（GET /inside/app/user/{phone}）解析为环信用户 ID，
- *   再拦截「添加自己」「已是好友」后走 SDK 发送好友申请；输入为普通用户 ID 时直接添加；
+ * 添加联系人：只按 IM 用户 ID 调用 SDK，不再查询手机号映射。
  * - addContactWithCheck：直接按环信 userId 添加，SDK 查无此用户（error.type === 204）
  *   时映射为「用户不存在」。
  *
@@ -40,33 +34,13 @@ export function useContactAdd() {
     }
   }
 
-  /** 手机号解析为环信用户 ID（App Server 查询失败时做文案映射） */
-  async function resolvePhone(phoneNumber: string): Promise<string> {
-    const userStore = useUserStore()
-    // 与官方 H5 Demo 对齐：Bearer 使用 SDK 登录返回的 accessToken，并携带 operator（当前用户 ID）
-    const accessToken = userStore.accessToken || userStore.chatToken
-    const operator = stores.client.currentUser
-    let result
-    try {
-      result = await getUserByPhoneApi(phoneNumber, accessToken, operator)
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error)
-      throw new Error(mapPhoneQueryError(msg, phoneNumber), { cause: error })
-    }
-    const chatUserName = result?.chatUserName ?? result?.data?.chatUserName ?? ''
-    if (!chatUserName) {
-      throw new Error(i18n.global.t('contacts.userNotExist'))
-    }
-    return chatUserName
-  }
-
-  /** 手机号或用户 ID 添加联系人：手机号先解析为用户 ID，再走好友申请 */
+  /** 用户 ID 可以是数字字符串，不对数字 ID 进行手机号解析。 */
   async function addByKeyword(keyword: string, message?: string): Promise<void> {
     const target = keyword.trim()
     if (!target) {
       throw new Error(i18n.global.t('contacts.addContact.errorRequired'))
     }
-    const userId = PHONE_REGEX.test(target) ? await resolvePhone(target) : target
+    const userId = target
     if (userId === stores.client.currentUser) {
       throw new Error(i18n.global.t('contacts.addSelfError'))
     }
